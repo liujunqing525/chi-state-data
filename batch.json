@@ -1,0 +1,6 @@
+{
+  "id": "demo-01",
+  "synthetic": true,
+  "reports": [[1,5,null,4]],
+  "questions": [["ge",2],["ge",1]]
+}

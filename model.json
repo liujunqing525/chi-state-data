@@ -1,0 +1,12 @@
+{
+  "id": "print-mini/1",
+  "scope": "Single batch. No returns. Damaged and delivered sets are disjoint.",
+  "unit": "sheet",
+  "fields": ["revision", "printed", "spoiled", "delivered"],
+  "revision": "nonnegative integer",
+  "counts": "integer 0 to 5 inclusive, or null for unknown",
+  "consistent": "printed >= spoiled + delivered",
+  "usable": "printed - spoiled - delivered",
+  "modeling_template": ["boundary", "unit", "observations", "constraints", "query", "when_to_recheck"],
+  "when_to_recheck": ["new permission", "new report", "new target", "model change"]
+}

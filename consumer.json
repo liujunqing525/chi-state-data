@@ -1,0 +1,13 @@
+{
+  "caller": "Evaluate permission externally for every use. Only the demo assumes allow.",
+  "deny": "REFUSE",
+  "unknown": "HOLD before inspecting reports",
+  "allow": "Validate all records. Use only the greatest revision. Apply every known value at that revision together. With no reports consider all feasible states.",
+  "question": "[ge or eq, integer 0..5] compares usable sheets with threshold by >= or == respectively",
+  "no_valid_state": "CONFLICT",
+  "all_meet": "YES",
+  "none_meet_in_nonempty_set": "NO",
+  "mixed": "HOLD",
+  "example_columns": ["printed","spoiled","delivered","usable"],
+  "on_invalid": "Raise ValueError. Do not reuse any earlier answer."
+}

@@ -1,0 +1,24 @@
+{
+  "id": "chi-state-data/v1.0.1",
+  "languages": [
+    "en",
+    "zh"
+  ],
+  "license": "MIT",
+  "read": [
+    "model.json",
+    "batch.json",
+    "consumer.json"
+  ],
+  "exercise": "Answer both questions from the record. Change one observation and one question independently. Check the possible outcomes.",
+  "compare_after_attempt": [
+    "replay.py",
+    "test_replay.py"
+  ],
+  "site": "https://chistatedata.com/open-r01/start",
+  "network_required": false,
+  "payments": false,
+  "evidence": "synthetic only",
+  "homepage": "https://chistatedata.com/",
+  "site_manifest": "https://chistatedata.com/open-r01/agent.json"
+}
