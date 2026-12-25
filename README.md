@@ -25,7 +25,25 @@ For the warehouse above, 120 − 96 = 24 units are on hand. None are reserved. E
 
 ### Stock availability example with reserved and damaged units
 
-This separate snapshot has 24 units on hand, 2 reserved and 3 confirmed damaged. The counts do not overlap. The customer needs 20. Copy this single JSON record into a local test.
+Start with a separate shelf count. A customer needs 20. There are 24 units on hand, 2 reserved and no other claims. Does the answer change after inspection?
+
+| Inspection status | Available stock | Can we promise 20? |
+| --- | --- | --- |
+| All checked, none damaged | 22 | YES |
+| No damage count yet | 0–22 | HOLD |
+| Three confirmed damaged, all checked | 19 | NO |
+
+**Cleared stock.** If the inspection confirmed zero damage, available = on hand - reserved.
+
+```text
+On hand = 24
+Reserved = 2
+Available = 22
+```
+
+Check the subtraction independently. 24 - 2 = 22. If inspection is unfinished, this value is only an upper bound.
+
+**Damaged stock.** Now test a different outcome for the same shelf. Inspection confirms 3 damaged units outside the reservations. Copy this JSON record into a local test.
 
 ```json
 {"on_hand": 24, "reserved": 2, "damaged": 3, "requested": 20, "available": 19}
@@ -95,7 +113,13 @@ The MIT license covers this repository's example and accompanying files. Linked 
 | 最终确认共 3 件 | 21 | 能 | 能 |
 | 最终确认共 5 件 | 19 | 不能 | 能 |
 
-两笔需求分别判断。[独立算例](#stock-availability-example-with-reserved-and-damaged-units)中，在库 24 件，已预留 2 件，另有 3 件确认破损，可用量为 24 − 2 − 3 = 19 件。要 20 件不够，改订 19 件刚好。若只知道至少有 3 件破损，19 件就是上限，答复应改为待核。最少可用量也够才承诺，最多可用量仍不够就拒绝，其余待核。它只回答这批货够不够，实际下单仍需处理并发锁库。
+两笔需求分别判断。
+
+### 预留库存与质检结果
+
+同一货架实有 24 件，预留 2 件，客户要 20 件。若查明没有坏件，可用 22 件，可以承诺。若尚未查验，22 件只是上限，需等质检结果。
+
+[独立算例](#stock-availability-example-with-reserved-and-damaged-units)中，在库 24 件，已预留 2 件，另有 3 件确认破损，可用量为 24 − 2 − 3 = 19 件。要 20 件不够，改订 19 件刚好。若只知道至少有 3 件破损，19 件就是上限，答复应改为待核。最少可用量也够才承诺，最多可用量仍不够就拒绝，其余待核。它只回答这批货够不够，实际下单仍需处理并发锁库。
 
 先独立算，再[核对 12 项判断](https://chistatedata.com/examples/replay.json)。只改变订单数量，记录证据、适用条件、可用范围、结论和还需确认的事实。真实库存请留在本地。
 
