@@ -23,7 +23,15 @@ For the warehouse above, 120 − 96 = 24 units are on hand. None are reserved. E
 | Final count of 3 damaged | 21 | YES | YES |
 | Final count of 5 damaged | 19 | NO | YES |
 
-**Stock reservation check.** If the same 24 units already include 2 reservations and 3 other units are damaged, only 19 are available. An order for 20 fails. A new stocktake replaces the prior record.
+### Stock availability example with reserved and damaged units
+
+This separate snapshot has 24 units on hand, 2 reserved and 3 confirmed damaged. The counts do not overlap. The customer needs 20. Copy this single JSON record into a local test.
+
+```json
+{"on_hand": 24, "reserved": 2, "damaged": 3, "requested": 20, "available": 19}
+```
+
+Available = on hand - reserved - damaged. Here, 24 - 2 - 3 = 19. An order for 20 fails. Change only the requested quantity to 19 and it fits exactly. As a counterexample, replace the final damage count with “at least 3” and leave the rest uninspected. Now 19 is the **maximum**, so a request for 19 must wait. A new stocktake replaces the prior record.
 
 ## Verify the decision, then reuse the rule
 
@@ -87,7 +95,7 @@ The MIT license covers this repository's example and accompanying files. Linked 
 | 最终确认共 3 件 | 21 | 能 | 能 |
 | 最终确认共 5 件 | 19 | 不能 | 能 |
 
-两笔需求分别判断。若在库 24 件，其中已有 2 件预留，另外 3 件确认破损，可用量就是 19 件。最少可用量也够才承诺，最多可用量仍不够就拒绝，其余待核。它只回答这批货够不够，实际下单仍需处理并发锁库。
+两笔需求分别判断。[独立算例](#stock-availability-example-with-reserved-and-damaged-units)中，在库 24 件，已预留 2 件，另有 3 件确认破损，可用量为 24 − 2 − 3 = 19 件。要 20 件不够，改订 19 件刚好。若只知道至少有 3 件破损，19 件就是上限，答复应改为待核。最少可用量也够才承诺，最多可用量仍不够就拒绝，其余待核。它只回答这批货够不够，实际下单仍需处理并发锁库。
 
 先独立算，再[核对 12 项判断](https://chistatedata.com/examples/replay.json)。只改变订单数量，记录证据、适用条件、可用范围、结论和还需确认的事实。真实库存请留在本地。
 
