@@ -1,4 +1,18 @@
-# Available-to-promise inventory · Can we accept another order?
+# CHI · Data Ontology | 数据本体论
+
+**What can someone inherit when the question, software or agent changes?** In CHI’s Data Ontology, the evidence, the relationships between possible states and the knowledge used to judge them can each be read and checked independently.
+
+[Start with five sheets of paper](https://chistatedata.com/data-ontology) · [All five examples in JSON](https://chistatedata.com/examples/records.json) · [中文](#中文)
+
+| Record | What it preserves | Try the print shop example |
+| --- | --- | --- |
+| [State data](https://chistatedata.com/data-ontology/state.json) | Observations, unknowns and revisions | Five printed, four delivered. The number spoiled is unknown. |
+| [State model](https://chistatedata.com/data-ontology/model.json) | Scope, relationships and constraints | No reprints. Delivered and spoiled sheets are disjoint. Either zero or one sheet remains. |
+| [Cognitive data](https://chistatedata.com/data-ontology/cognition.json) | The rule, its justification and when to stop | A promise must hold in every possible state. Two more are impossible. One needs a count. |
+
+Change just the observation. Once zero spoilage is confirmed, one sheet can be promised. If the categories overlap, revisit the model first. [Predict](https://chistatedata.com/data-ontology/questions.json) before opening the [reference results](https://chistatedata.com/data-ontology/checks.json). These are synthetic exercises.
+
+## Available-to-promise inventory · Can we accept another order?
 
 [Four worked examples for teams and agents](#four-business-decisions-you-can-check-offline) · [Warehouse calculator](https://chistatedata.com/examples/warehouse) · [Practice inputs](https://chistatedata.com/examples/agent.json) · [JSONL dataset](https://huggingface.co/datasets/jyjh001-001/available-to-promise-inventory) · [中文](#中文)
 
@@ -80,19 +94,27 @@ Read the first JSON block before the explanations. Copy the array as data only. 
 
 ### Kit availability
 
+[Inspect the three records and change the demand](https://chistatedata.com/examples/kit-availability) · [中文](https://chistatedata.com/examples/kit-availability?lang=zh)
+
 **How many complete kits can we ship if some components fail inspection?** From 48 blue parts, reserve 3 for another job. Of the rest, 2–5 may fail. All 37 red parts are usable. One kit takes 3 blue and 2 red.
 
 Divide the usable supply of each component by its requirement, round each down and take the smaller result. Red supports 18 kits. Blue supports 13–14. Promise 13, hold 14 and decline 15. When exactly 3 blue parts fail, 42 blue remain, enough for 14 kits. If one more fails, only 13 fit. [Related kit requirement](https://github.com/spree/spree/issues/15351)
 
 ### Split shipments
 
+[Inspect the three records and change the demand](https://chistatedata.com/examples/split-shipments) · [中文](https://chistatedata.com/examples/split-shipments?lang=zh)
+
 **Can one warehouse ship an order of 32?** East has 18 ready and West has 23. With no transfers, a single warehouse can supply at most 23. If splitting is allowed, ship 18 from East and 14 from West. Freeze 11 in West and the two sites have only 30 combined, short by 2. Compare the maximum for a single site with the sum for split orders, in that order. [Related fulfillment requirement](https://github.com/ahmershahdev/vendweft/issues/9)
 
 ### Returns and quarantine
 
+[Inspect the three records and change the demand](https://chistatedata.com/examples/returns-quarantine) · [中文](https://chistatedata.com/examples/returns-quarantine?lang=zh)
+
 **Can returned units be reserved before inspection?** Sellable stock is 28, including 9 reserved. The 12 returns sit outside that pool. A disposition is [event ID, released, scrapped]. Apply R7 once, moving 7 into sellable stock and 2 into scrap. Keep 3 quarantined. Available stock goes from 19 to 26. The identical retry leaves it at 26. A request for 24 now fits, 27 still fails. Reject a reused ID with different quantities. Check conservation before subtracting reservations. 35 sellable + 3 quarantined + 2 scrapped = 40 original units. [Related returns requirement](https://github.com/yaswanthtechie/eaicsp-platform/issues/511)
 
 ### Shared ticket capacity
+
+[Inspect the three records and change the demand](https://chistatedata.com/examples/shared-ticket-capacity) · [中文](https://chistatedata.com/examples/shared-ticket-capacity?lang=zh)
 
 **Can adults and children share one event limit?** Each attendee uses one place. Of 120 places, 62 adult and 27 child tickets are sold and 14 places are held. Just 17 remain. A party of 12 adults and 8 children cannot fit. Release 5 expired holds and 22 remain. Now 20 fit but 14 adults plus 9 children still exceed capacity. Count each group against the shared pool once. [Related shared-capacity requirement](https://github.com/coneyproductions/vms/issues/158)
 
@@ -188,6 +210,17 @@ For a second experiment, compare the [website exercise](https://chistatedata.com
 The MIT license covers this repository's example and accompanying files. Linked publications, the website and brand assets are outside this repository. Report synthetic counterexamples only. The exercise cannot authenticate records, grant access, certify a product or establish economic savings.
 
 ## 中文
+
+**[数据本体论｜数据不完整，还能证明什么？](https://chistatedata.com/data-ontology?lang=zh)**
+
+换一个人、一套软件或一个智能体，哪些认识还可以接着用？先看印坊的五张纸。
+
+- [状态数据](https://chistatedata.com/data-ontology/state.json)记录观察与未知。印了 5 张，交付 4 张，损坏数未查清。
+- [状态模型](https://chistatedata.com/data-ontology/model.json)表达可能状态之间的约束。同一批纸不补印，交付和损坏互斥，可用量只能是 0 或 1 张。
+- [认知数据](https://chistatedata.com/data-ontology/cognition.json)保存判断规则与适用条件。全部可能状态都够，才能承诺。再交 2 张一定不行，再交 1 张须待核。
+
+查明没有损坏后，可以承诺 1 张。若交付与损坏有重叠，先重查模型。[独立作答](https://chistatedata.com/data-ontology/questions.json)后再[对照结果](https://chistatedata.com/data-ontology/checks.json)。[五个合成案例的数据目录](https://chistatedata.com/examples/records.json)
+
 
 ### 四道业务题
 
