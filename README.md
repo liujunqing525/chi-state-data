@@ -1,6 +1,6 @@
 # Available-to-promise inventory · Can we accept another order?
 
-[Warehouse calculator](https://chistatedata.com/examples/warehouse) · [Practice inputs](https://chistatedata.com/examples/agent.json) · [JSONL dataset](https://huggingface.co/datasets/jyjh001-001/available-to-promise-inventory) · [中文](#中文)
+[Four worked examples for teams and agents](#four-business-decisions-you-can-check-offline) · [Warehouse calculator](https://chistatedata.com/examples/warehouse) · [Practice inputs](https://chistatedata.com/examples/agent.json) · [JSONL dataset](https://huggingface.co/datasets/jyjh001-001/available-to-promise-inventory) · [中文](#中文)
 
 A warehouse received **120 units** and shipped **96**. Up to **6** of the remaining units may be damaged. Sales asks for **20 more**. What if the customer accepts **18** instead?
 
@@ -59,6 +59,97 @@ Available = on hand - reserved - damaged. Here, 24 - 2 - 3 = 19. An order for 20
 
 CHI models stock availability for a single snapshot. This example does not lock stock, write off goods, check future receipts or reserve inventory across simultaneous orders.
 
+## Four business decisions you can check offline
+
+[Kit availability](#kit-availability) · [Split shipments](#split-shipments) · [Returns and quarantine](#returns-and-quarantine) · [Shared ticket capacity](#shared-ticket-capacity) · [中文业务题](#四道业务题)
+
+Each row below is a synthetic exercise based on a public requirement. Use whole units, one snapshot, disjoint claims and no other activity. Each order is an alternative. **YES** means guaranteed, **NO** means impossible and **HOLD** means feasible outcomes disagree. Reject inconsistent inputs before calculating.
+
+### Inputs for independent replay
+
+Read the first JSON block before the explanations. Copy the array as data only. Change one value, then recalculate every dependent field. The small Python print example in this repository has a different schema.
+
+```json
+[
+  {"id":"kit","blue":48,"blue_reserved":3,"red":37,"per_kit":[3,2],"bad_blue":[2,5],"final_bad_blue":3,"requests":[13,14,15]},
+  {"id":"warehouses","ready":[18,23],"freeze_west":11,"request":32},
+  {"id":"returns","sellable":28,"reserved":9,"quarantined":12,"events":[["R7",7,2],["R7",7,2]],"requests":[24,27]},
+  {"id":"tickets","capacity":120,"adult_sold":62,"child_sold":27,"held":14,"expired":5,"requests":[[12,8],[14,9]]}
+]
+```
+
+### Kit availability
+
+**How many complete kits can we ship if some components fail inspection?** From 48 blue parts, reserve 3 for another job. Of the rest, 2–5 may fail. All 37 red parts are usable. One kit takes 3 blue and 2 red.
+
+Divide the usable supply of each component by its requirement, round each down and take the smaller result. Red supports 18 kits. Blue supports 13–14. Promise 13, hold 14 and decline 15. When exactly 3 blue parts fail, 42 blue remain, enough for 14 kits. If one more fails, only 13 fit. [Related kit requirement](https://github.com/spree/spree/issues/15351)
+
+### Split shipments
+
+**Can one warehouse ship an order of 32?** East has 18 ready and West has 23. With no transfers, a single warehouse can supply at most 23. If splitting is allowed, ship 18 from East and 14 from West. Freeze 11 in West and the two sites have only 30 combined, short by 2. Compare the maximum for a single site with the sum for split orders, in that order. [Related fulfillment requirement](https://github.com/ahmershahdev/vendweft/issues/9)
+
+### Returns and quarantine
+
+**Can returned units be reserved before inspection?** Sellable stock is 28, including 9 reserved. The 12 returns sit outside that pool. A disposition is [event ID, released, scrapped]. Apply R7 once, moving 7 into sellable stock and 2 into scrap. Keep 3 quarantined. Available stock goes from 19 to 26. The identical retry leaves it at 26. A request for 24 now fits, 27 still fails. Reject a reused ID with different quantities. Check conservation before subtracting reservations. 35 sellable + 3 quarantined + 2 scrapped = 40 original units. [Related returns requirement](https://github.com/yaswanthtechie/eaicsp-platform/issues/511)
+
+### Shared ticket capacity
+
+**Can adults and children share one event limit?** Each attendee uses one place. Of 120 places, 62 adult and 27 child tickets are sold and 14 places are held. Just 17 remain. A party of 12 adults and 8 children cannot fit. Release 5 expired holds and 22 remain. Now 20 fit but 14 adults plus 9 children still exceed capacity. Count each group against the shared pool once. [Related shared-capacity requirement](https://github.com/coneyproductions/vms/issues/158)
+
+### Check all fields after prediction
+
+For each case, compare every field below. Use the same input IDs and order. The warehouse pairs list single-site first and split second. Returns include the duplicate notice. A matching answer for one order does not validate the rest of the record.
+
+```json
+[
+  {"id":"kit","range":[13,14],"final":14,"before":["YES","HOLD","NO"],"after":["YES","YES","NO"]},
+  {"id":"warehouses","one_site":[23,18],"split":[41,30],"before":["NO","YES"],"after":["NO","NO"]},
+  {"id":"returns","free":[19,26,26],"quarantine_left":3,"scrapped":2,"before":["NO","NO"],"after":["YES","NO"]},
+  {"id":"tickets","free":[17,22],"before":["NO","NO"],"after":["YES","NO"]}
+]
+```
+
+<details>
+<summary>Run a local check of the four fixed examples with Python 3 · 离线核对全部字段</summary>
+
+Save this README as `README.md`. Run the following in the same folder. It compares all expected fields against an independent calculation for the four published inputs. It does not evaluate arbitrary replacement inputs. If you change a case, update its independent calculation first.
+
+```python
+import json, re
+from pathlib import Path
+doc = Path("README.md").read_text(encoding="utf-8")
+blocks = re.findall(r"\x60{3}json\n(.*?)\n\x60{3}", doc, re.S)
+predictions = json.loads(blocks[-1])
+def answers(lo, hi, orders):
+    return ["YES" if n <= lo else "NO" if n > hi else "HOLD" for n in orders]
+limits = [max(k for k in range(49) if 3*k+3+d <= 48 and 2*k <= 37)
+          for d in range(2, 6)]
+single = [max(18, w) for w in (23, 23-11)]
+split = [18+w for w in (23, 23-11)]
+stock = [28-9, 28+7-9, 28+7-9]  # same event twice
+seats = [120-62-27-h for h in (14, 14-5)]
+check = [
+    dict(id="kit", range=[min(limits), max(limits)], final=limits[1],
+         before=answers(min(limits), max(limits), [13,14,15]),
+         after=answers(limits[1], limits[1], [13,14,15])),
+    dict(id="warehouses", one_site=single, split=split,
+         before=[answers(n,n,[32])[0] for n in (single[0], split[0])],
+         after=[answers(n,n,[32])[0] for n in (single[1], split[1])]),
+    dict(id="returns", free=stock, quarantine_left=12-7-2, scrapped=2,
+         before=answers(stock[0],stock[0],[24,27]),
+         after=answers(stock[2],stock[2],[24,27])),
+    dict(id="tickets", free=seats,
+         before=answers(seats[0],seats[0],[12+8,14+9]),
+         after=answers(seats[1],seats[1],[12+8,14+9]))]
+if json.dumps(predictions, sort_keys=True) != json.dumps(check, sort_keys=True):
+    raise ValueError("Check every field, including available counts")
+print("4 reference records match")
+```
+
+</details>
+
+**Countercheck.** If the returns record said 33 available after the retry, it would have counted the same seven units twice. Reject that record even though the order of 24 still appears to fit.
+
 ## Offline Python example · same evidence, different question
 
 A print shop printed five sheets and delivered four. Nobody recorded spoilage. Can it promise two more sheets? What if the customer only needs one?
@@ -97,6 +188,19 @@ For a second experiment, compare the [website exercise](https://chistatedata.com
 The MIT license covers this repository's example and accompanying files. Linked publications, the website and brand assets are outside this repository. Report synthetic counterexamples only. The exercise cannot authenticate records, grant access, certify a product or establish economic savings.
 
 ## 中文
+
+### 四道业务题
+
+从[合成输入](#inputs-for-independent-replay)开始，先算再[逐字段核对](#check-all-fields-after-prediction)。所有数量均为整数，各种需求互为备选，不存在其他占用。数量冲突先停下核实。
+
+| 业务需求 | 怎样判断 | 条件变化后 |
+| --- | --- | --- |
+| [套件缺件](#kit-availability) | 蓝件 48 件预留 3 件，另有 2 至 5 件可能不合格。红件 37 件。每套 3 蓝 2 红。两边分别整除再取较小值，能装 13 至 14 套。 | 最终不合格 3 件时，能装 14 套。再坏 1 件就只能装 13 套。 |
+| [跨仓拆单](#split-shipments) | 东仓可发 18 件，西仓 23 件。客户要 32 件，不调拨时单仓不足，允许拆单则可东仓发 18 件、西仓发 14 件。 | 西仓冻结 11 件后合计 30 件，拆单仍缺 2 件。 |
+| [退货隔离与重复通知](#returns-and-quarantine) | 可售 28 件含预留 9 件，另有 12 件隔离。事件 R7 放行 7 件、报废 2 件，余下 3 件继续隔离。 | 可用量从 19 变为 26。收到相同通知后仍是 26。若写成 33，即使能接 24 件也必须拒绝该记录。同号异量须先核查。 |
+| [成人票与儿童票共享名额](#shared-ticket-capacity) | 120 个名额，成人已售 62、儿童已售 27、有效锁定 14，只剩 17 个，接不了 20 人。 | 释放 5 个过期锁定后可接 22 人，20 人能接，23 人仍超额。 |
+
+以上为公开需求改编的合成练习，只验证给定条件下的算术。真实系统还要处理权限、时点、并发与库存锁定。
 
 ### 可用库存怎么算？已预留、破损数未查清，还能接单吗？
 
