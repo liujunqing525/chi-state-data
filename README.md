@@ -1,10 +1,37 @@
-# CHI · Can I fulfill an order with missing inventory data?
+# Available-to-promise inventory · Can we accept another order?
 
-**Available-to-promise inventory with damaged stock** · [Try the calculator](https://chistatedata.com/examples/warehouse) · [Open the JSONL dataset](https://huggingface.co/datasets/jyjh001-001/available-to-promise-inventory) · [中文](#中文)
+[Warehouse calculator](https://chistatedata.com/examples/warehouse) · [Practice inputs](https://chistatedata.com/examples/agent.json) · [JSONL dataset](https://huggingface.co/datasets/jyjh001-001/available-to-promise-inventory) · [中文](#中文)
 
-Subtract reservations or shipments once. When the damage count is unknown, check the full range of available quantities. A confirmed total loss replaces the estimate. Finding one damaged unit during an unfinished inspection only establishes a lower bound.
+A warehouse received **120 units** and shipped **96**. Up to **6** of the remaining units may be damaged. Sales asks for **20 more**. What if the customer accepts **18** instead?
 
-**Check it yourself.** Start with [three synthetic cases](https://chistatedata.com/examples/agent.json). Calculate each order independently. Then [compare 12 expected decisions](https://chistatedata.com/examples/replay.json) and change one request. The [agent guide](https://github.com/liujunqing525/liujunqing525/tree/main/skills/check-inventory-promise) explains how to check a new example without uploading stock records.
+**You can promise 18 now.** For 20, ask inspection just one question. Are there at most four damaged units? If yes, 20 fit. A fifth damaged unit leaves only 19.
+
+## How to calculate available stock and prevent overselling
+
+Use one item, one unit and one inventory snapshot. With physical stock on hand, subtract reserved stock and damaged stock once. With an original batch total, first remove units already shipped. Never deduct shipments again from a count that already excludes them. Stop if claims overlap, counts conflict or other holds are unknown.
+
+```text
+available stock = physical stock on hand - reserved stock - damaged stock
+```
+
+For the warehouse above, 120 − 96 = 24 units are on hand. None are reserved. Each row below is a separate scenario. The two requests are alternatives.
+
+| Inspection evidence | Available units | Order 20 | Order 18 |
+| --- | --- | --- | --- |
+| Between 0 and 6 damaged | 18–24 | HOLD | YES |
+| Found 3 so far, at most 6 | 18–21 | HOLD | YES |
+| Final count of 3 damaged | 21 | YES | YES |
+| Final count of 5 damaged | 19 | NO | YES |
+
+**Stock reservation check.** If the same 24 units already include 2 reservations and 3 other units are damaged, only 19 are available. An order for 20 fails. A new stocktake replaces the prior record.
+
+## Verify the decision, then reuse the rule
+
+1. Read the [synthetic inputs](https://chistatedata.com/examples/agent.json). For each order, list the possible damage totals. An unfinished count gives a lower bound. Keep any valid upper bound. Without one, damage can be as high as all uncommitted units.
+2. Subtract the largest and smallest possible loss to get the lowest and highest usable counts. **YES** if the lowest covers the request, **NO** if even the highest falls short, **HOLD** otherwise. Check your result against [12 reference decisions](https://chistatedata.com/examples/replay.json).
+3. Change just the order quantity. Report the source, stock snapshot, assumptions, range, decision and smallest missing fact. Keep private inventory local. The [agent guide](https://github.com/liujunqing525/liujunqing525/tree/main/skills/check-inventory-promise) explains how to stop on conflicts.
+
+CHI models stock availability for a single snapshot. This example does not lock stock, write off goods, check future receipts or reserve inventory across simultaneous orders.
 
 ## Offline Python example · same evidence, different question
 
@@ -45,11 +72,24 @@ The MIT license covers this repository's example and accompanying files. Linked 
 
 ## 中文
 
-### 库存有破损、数量还没报，能再接一单吗？
+### 可用库存怎么算？已预留、破损数未查清，还能接单吗？
 
-[免登录试算](https://chistatedata.com/examples/warehouse?lang=zh) · [合成题库 JSONL](https://huggingface.co/datasets/jyjh001-001/available-to-promise-inventory) · [核对 12 项判断](https://chistatedata.com/examples/replay.json) · [Agent 复核指南](https://github.com/liujunqing525/liujunqing525/tree/main/skills/check-inventory-promise)
+[免登录试算](https://chistatedata.com/examples/warehouse?lang=zh) · [先读题目](https://chistatedata.com/examples/agent.json) · [合成题库 JSONL](https://huggingface.co/datasets/jyjh001-001/available-to-promise-inventory) · [Agent 复核指南](https://github.com/liujunqing525/liujunqing525/tree/main/skills/check-inventory-promise)
 
-先扣除已预留或已发出的数量，再检查剩余库存的可用范围。盘点结束、确认总共损坏一件时，才可把损失定为一件。只发现一件坏品、其余尚未查完时，实际损失仍然未知。
+一批 120 件，已发 96 件，余下的货里最多有 6 件破损。客户想追加 20 件，也能接受 18 件。**现在可以承诺 18 件。** 若想承诺 20 件，只需确认破损总数是否不超过 4 件。
+
+**可用库存 = 在库实物数 − 已预留数量 − 破损数量**。同一时点、同一物品、同一单位，预留与破损互不重叠，没有其他占用。实物盘点已经扣除了出库数量时，不能再扣一次。数量冲突或存在重复占用时，先核实。
+
+| 质检证据 | 可用数量 | 追加 20 件 | 改订 18 件 |
+| --- | --- | --- | --- |
+| 破损 0 至 6 件 | 18 至 24 | 待核 | 能 |
+| 已发现 3 件，最多 6 件，未查完 | 18 至 21 | 待核 | 能 |
+| 最终确认共 3 件 | 21 | 能 | 能 |
+| 最终确认共 5 件 | 19 | 不能 | 能 |
+
+两笔需求分别判断。若在库 24 件，其中已有 2 件预留，另外 3 件确认破损，可用量就是 19 件。最少可用量也够才承诺，最多可用量仍不够就拒绝，其余待核。它只回答这批货够不够，实际下单仍需处理并发锁库。
+
+先独立算，再[核对 12 项判断](https://chistatedata.com/examples/replay.json)。只改变订单数量，记录证据、适用条件、可用范围、结论和还需确认的事实。真实库存请留在本地。
 
 印坊印了五张，交付四张，损坏张数未知。还能承诺两张吗？一张呢？
 
