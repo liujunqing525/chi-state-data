@@ -1,8 +1,16 @@
-# CHI · Can the same evidence answer a different question?
+# CHI · Can I fulfill an order with missing inventory data?
+
+**Available-to-promise inventory with damaged stock** · [Try the calculator](https://chistatedata.com/examples/warehouse) · [Open the JSONL dataset](https://huggingface.co/datasets/jyjh001-001/available-to-promise-inventory) · [中文](#中文)
+
+Subtract reservations or shipments once. When the damage count is unknown, check the full range of available quantities. A confirmed total loss replaces the estimate. Finding one damaged unit during an unfinished inspection only establishes a lower bound.
+
+**Check it yourself.** Start with [three synthetic cases](https://chistatedata.com/examples/agent.json). Calculate each order independently. Then [compare 12 expected decisions](https://chistatedata.com/examples/replay.json) and change one request. The [agent guide](https://github.com/liujunqing525/liujunqing525/tree/main/skills/check-inventory-promise) explains how to check a new example without uploading stock records.
+
+## Offline Python example · same evidence, different question
 
 A print shop printed five sheets and delivered four. Nobody recorded spoilage. Can it promise two more sheets? What if the customer only needs one?
 
-[CHI website](https://chistatedata.com/) · [Interactive experiment](https://chistatedata.com/open-r01/start) · [Agent entry](agent.json) · [中文](#中文)
+[CHI website](https://chistatedata.com/) · [Interactive experiment](https://chistatedata.com/open-r01/start) · [Agent entry](agent.json)
 
 ## Inventory with missing data
 
@@ -36,6 +44,12 @@ For a second experiment, compare the [website exercise](https://chistatedata.com
 The MIT license covers this repository's example and accompanying files. Linked publications, the website and brand assets are outside this repository. Report synthetic counterexamples only. The exercise cannot authenticate records, grant access, certify a product or establish economic savings.
 
 ## 中文
+
+### 库存有破损、数量还没报，能再接一单吗？
+
+[免登录试算](https://chistatedata.com/examples/warehouse?lang=zh) · [合成题库 JSONL](https://huggingface.co/datasets/jyjh001-001/available-to-promise-inventory) · [核对 12 项判断](https://chistatedata.com/examples/replay.json) · [Agent 复核指南](https://github.com/liujunqing525/liujunqing525/tree/main/skills/check-inventory-promise)
+
+先扣除已预留或已发出的数量，再检查剩余库存的可用范围。盘点结束、确认总共损坏一件时，才可把损失定为一件。只发现一件坏品、其余尚未查完时，实际损失仍然未知。
 
 印坊印了五张，交付四张，损坏张数未知。还能承诺两张吗？一张呢？
 
